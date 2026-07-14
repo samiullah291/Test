@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Science Quiz · 43 Questions</title>
+  <!-- Font Awesome (optional icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <!-- Chart.js for score chart -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      transition: background-color 0.2s, color 0.15s, border-color 0.2s;
+    }
+
+    body {
+      background: #f4f7fc;
+      color: #1e293b;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .app-container {
+      max-width: 1000px;
+      width: 100%;
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(4px);
+      border-radius: 2.5rem;
+      padding: 2rem 2rem 2.5rem;
+      box-shadow: 0 20px 40px -12px rgba(0,20,40,0.25);
+      border: 1px solid rgba(255,255,255,0.5);
+      height: fit-content;
+    }
+
+    /* dark mode override */
+    body.dark-mode {
+      background: #0b1120;
+      color: #e9edf5;
+    }
+    body.dark-mode .app-container {
+      background: rgba(18, 28, 46, 0.85);
+      border-color: #2a3a5a;
+      box-shadow: 0 20px 40px -12px #00000055;
+    }
+    body.dark-mode .card {
+      background: #1a2740;
+      border-color: #2f405f;
+    }
+    body.dark-mode .option-btn {
+      background: #233453;
+      border-color: #3b4e72;
+      color: #eef2f9;
+    }
+    body.dark-mode .option-btn.selected {
+      background: #2a5f8a;
+      border-color: #5b8bc7;
+    }
+    body.dark-mode .option-btn.correct-answer {
+      background: #1e6f3f;
+      border-color: #3ba86a;
+    }
+    body.dark-mode .option-btn.wrong-answer {
+      background: #7f2d3b;
+      border-color: #b34a5a;
+    }
+    body.dark-mode .progress-bar {
+      background: #293c5a;
+    }
+    body.dark-mode .progress-fill {
+      background: linear-gradient(90deg, #4f9fff, #7bb3ff);
+    }
+
+    /* header */
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 1.8rem;
+      gap: 1rem;
+    }
+    .quiz-header h1 {
+      font-weight: 600;
+      font-size: 1.9rem;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #1e3a6f, #3b7bb7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    body.dark-mode .quiz-header h1 {
+      background: linear-gradient(135deg, #90c8ff, #b8d9ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .toolbar {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .toolbar button {
+      background: white;
+      border: 1px solid #cbd5e1;
+      padding: 0.45rem 1rem;
+      border-radius: 40px;
+      font-weight: 500;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: #1e293b;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+    }
+    body.dark-mode .toolbar button {
+      background: #263554;
+      border-color: #3d5277;
+      color: #e2e9f5;
+    }
+    .toolbar button i {
+      font-size: 0.95rem;
+    }
+
+    /* progress bar */
+    .progress-area {
+      margin: 1.2rem 0 1.8rem;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #dde5ed;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #5b8def);
+      border-radius: 20px;
+      transition: width 0.25s ease;
+    }
+
+    /* card */
+    .card {
+      background: white;
+      border-radius: 2rem;
+      padding: 1.8rem 2rem 2rem;
+      border: 1px solid #e9edf3;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.02);
+      margin: 1rem 0 1.5rem;
+    }
+    .question-text {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 1.8rem;
+      line-height: 1.4;
+    }
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+    .option-btn {
+      background: #f8faff;
+      border: 1.5px solid #dce3ef;
+      padding: 0.9rem 1.5rem;
+      border-radius: 60px;
+      font-size: 1rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.12s;
+      color: #1a2639;
+      font-weight: 500;
+    }
+    .option-btn:hover:not(.disabled-opt) {
+      background: #eef4ff;
+      border-color: #8db0e0;
+      transform: scale(1.01);
+    }
+    .option-btn.selected {
+      background: #d4e2ff;
+      border-color: #3f7edb;
+    }
+    .option-btn.correct-answer {
+      background: #b8e0c2;
+      border-color: #1f8b4c;
+    }
+    .option-btn.wrong-answer {
+      background: #f8d5d5;
+      border-color: #c73b3b;
+    }
+    .option-btn.disabled-opt {
+      cursor: default;
+      opacity: 0.8;
+    }
+
+    .action-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      margin-top: 1.8rem;
+    }
+    .nav-buttons {
+      display: flex;
+      gap: 0.7rem;
+    }
+    .nav-buttons button, .action-row button {
+      background: white;
+      border: 1px solid #cbd5e1;
+      padding: 0.6rem 1.5rem;
+      border-radius: 60px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #1f3a5f;
+      font-size: 0.9rem;
+    }
+    .nav-buttons button:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    body.dark-mode .nav-buttons button,
+    body.dark-mode .action-row button {
+      background: #263554;
+      border-color: #3f567c;
+      color: #e0e8f5;
+    }
+
+    /* result + chart */
+    .result-area {
+      margin: 1rem 0 1.2rem;
+    }
+    .score-badge {
+      font-size: 1.3rem;
+      font-weight: 600;
+      background: #e3edfb;
+      padding: 0.4rem 1.4rem;
+      border-radius: 60px;
+      display: inline-block;
+    }
+    body.dark-mode .score-badge {
+      background: #1e3152;
+    }
+    .chart-wrapper {
+      max-width: 300px;
+      margin: 1.2rem auto;
+    }
+    .wrong-review {
+      background: #faf4f4;
+      border-radius: 1.5rem;
+      padding: 1rem 1.5rem;
+      margin: 1rem 0 0.5rem;
+      border-left: 5px solid #c73b3b;
+    }
+    body.dark-mode .wrong-review {
+      background: #231d2a;
+      border-left-color: #d96c6c;
+    }
+    .wrong-review h4 {
+      margin-bottom: 0.6rem;
+      display: flex;
+      gap: 6px;
+    }
+    .wrong-item {
+      border-bottom: 1px dashed #b9c4d6;
+      padding: 0.6rem 0;
+    }
+    body.dark-mode .wrong-item {
+      border-bottom-color: #3a4a66;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 600px) {
+      .app-container { padding: 1.2rem; }
+      .card { padding: 1.2rem; }
+      .question-text { font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-container" id="app">
+  <div class="quiz-header">
+    <h1><i class="fas fa-flask" style="margin-right: 8px;"></i>Science Quiz</h1>
+    <div class="toolbar">
+      <button id="darkToggle"><i class="fas fa-moon"></i> <span id="darkLabel">Dark</span></button>
+      <button id="shuffleBtn"><i class="fas fa-random"></i> Shuffle</button>
+      <button id="resetBtn"><i class="fas fa-undo-alt"></i> Reset</button>
+    </div>
+  </div>
+
+  <!-- progress -->
+  <div class="progress-area">
+    <div class="progress-meta">
+      <span id="qCounter">1 / 43</span>
+      <span id="scoreDisplay">⭐ 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <!-- main card -->
+  <div class="card" id="questionCard">
+    <div class="question-text" id="questionText">Loading question...</div>
+    <div class="options-grid" id="optionsContainer"></div>
+    <div class="action-row">
+      <div class="nav-buttons">
+        <button id="prevBtn"><i class="fas fa-chevron-left"></i> Prev</button>
+        <button id="nextBtn">Next <i class="fas fa-chevron-right"></i></button>
+      </div>
+      <button id="submitQuizBtn"><i class="fas fa-check-circle"></i> Finish & Results</button>
+    </div>
+  </div>
+
+  <!-- result panel (hidden by default) -->
+  <div id="resultPanel" class="hidden">
+    <div class="card">
+      <div class="result-area">
+        <div class="score-badge" id="finalScoreBadge">⭐ 0 / 43</div>
+        <div class="chart-wrapper"><canvas id="scoreChart" width="200" height="200"></canvas></div>
+        <div id="wrongReviewContainer" class="wrong-review hidden">
+          <h4><i class="fas fa-times-circle" style="color:#b33;"></i> Review wrong answers</h4>
+          <div id="wrongList"></div>
+        </div>
+        <button id="printPdfBtn" style="margin-top: 1rem; background: #1f3a6f; color: white; border: none; padding: 0.6rem 2rem; border-radius: 60px; font-weight: 600;"><i class="fas fa-print"></i> Print / PDF</button>
+        <button id="backToQuizBtn" style="margin-left: 0.8rem; background: #e2e8f0; border: none; padding: 0.6rem 2rem; border-radius: 60px; font-weight: 600;">← Back</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // --------------------------------------------------------------
+    // 43 questions (as provided)
+    const rawQuestions = [
+      { q: "What is the SI unit of Force?", a: "Newton" },
+      { q: "What is the basic structural and functional unit of life?", a: "Cell" },
+      { q: "What is the chemical formula for water?", a: "H₂O" },
+      { q: "Which force pulls objects toward the center of the Earth?", a: "Gravity" },
+      { q: "Which organelle is known as the 'Powerhouse of the cell'?", a: "Mitochondria" },
+      { q: "Which gas is essential for the process of combustion (burning)?", a: "Oxygen" },
+      { q: "What is the SI unit of Pressure?", a: "Pascal" },
+      { q: "What is the green pigment in plants used for photosynthesis?", a: "Chlorophyll" },
+      { q: "What is the process of a liquid turning into gas below its boiling point?", a: "Evaporation" },
+      { q: "Which instrument is used to measure atmospheric pressure?", a: "Barometer" },
+      { q: "What is the control center of the cell?", a: "Nucleus" },
+      { q: "Which non-metal is found in a liquid state at room temperature?", a: "Bromine" },
+      { q: "What is the unit used to measure the power of a lens?", a: "Dioptre" },
+      { q: "How many chambers are there in a human heart?", a: "4" },
+      { q: "What is the chemical name of Lime Water?", a: "Calcium Hydroxide" },
+      { q: "Which mirror is known as a 'diverging mirror'?", a: "Convex mirror" },
+      { q: "What is the process by which plants make their own food?", a: "Photosynthesis" },
+      { q: "Which acid is present in vinegar?", a: "Acetic acid" },
+      { q: "What is the hearing range of a normal human ear?", a: "20 Hz to 20,000 Hz" },
+      { q: "Which part of the plant absorbs water and minerals from the soil?", a: "Roots" },
+      { q: "What is the hardest naturally occurring substance on Earth?", a: "Diamond" },
+      { q: "What is the approximate speed of sound in air?", a: "340 m/s" },
+      { q: "What is the structural and functional unit of the kidney?", a: "Nephron" },
+      { q: "Which gas is used in electric bulbs to prevent filament oxidation?", a: "Argon or Nitrogen" },
+      { q: "Which instrument is used to measure the purity of milk?", a: "Lactometer" },
+      { q: "Which blood group is known as the 'Universal Donor'?", a: "O Negative" },
+      { q: "What are the starting substances in a chemical reaction called?", a: "Reactants" },
+      { q: "What device provides electrical energy in a simple circuit?", a: "Battery or Cell" },
+      { q: "What is the process of plants losing water through their leaves?", a: "Transpiration" },
+      { q: "What is the method used to separate cream from milk?", a: "Centrifugation" },
+      { q: "What is the process of light bouncing back from a surface called?", a: "Reflection" },
+      { q: "Who is known as the 'Father of Genetics'?", a: "Gregor Mendel" },
+      { q: "Which metal is so soft it can be cut with a knife and is stored in kerosene?", a: "Sodium" },
+      { q: "What is the bending of light as it passes from one medium to another?", a: "Refraction" },
+      { q: "Which part of the brain controls balance and posture?", a: "Cerebellum" },
+      { q: "What is a mixture of two or more metals called?", a: "Alloy" },
+      { q: "Which law explains that pressure applied to an enclosed fluid is transmitted equally?", a: "Pascal's Law" },
+      { q: "What is the long-chain molecule that carries genetic information?", a: "DNA" },
+      { q: "Which gas is produced when an acid reacts with a metal?", a: "Hydrogen" },
+      { q: "What is the SI unit of Work and Energy?", a: "Joule" },
+      { q: "What is the largest organ of the human body?", a: "Skin" },
+      { q: "What is the chemical formula for Glucose?", a: "C₆H₁₂O₆" },
+      { q: "What energy is possessed by a body due to its motion?", a: "Kinetic Energy" }
+    ];
+
+    // generate distractors (3 plausible but fixed per question)
+    function generateOptions(correct) {
+      const pool = ["Newton","Cell","H₂O","Gravity","Mitochondria","Oxygen","Pascal","Chlorophyll","Evaporation","Barometer",
+        "Nucleus","Bromine","Dioptre","4","Calcium Hydroxide","Convex mirror","Photosynthesis","Acetic acid","20 Hz to 20,000 Hz",
+        "Roots","Diamond","340 m/s","Nephron","Argon or Nitrogen","Lactometer","O Negative","Reactants","Battery or Cell",
+        "Transpiration","Centrifugation","Reflection","Gregor Mendel","Sodium","Refraction","Cerebellum","Alloy","Pascal's Law",
+        "DNA","Hydrogen","Joule","Skin","C₆H₁₂O₆","Kinetic Energy","Mitochondria","Chloroplast","Ribosome","Nucleus","Vacuole",
+        "Golgi","ER","Lysosome","Centriole","Cytoplasm","Cell wall","Membrane","Plastid","Peroxisome"];
+      const shuffled = pool.filter(x => x !== correct).sort(() => Math.random() - 0.5);
+      const selected = shuffled.slice(0, 3);
+      const opts = [correct, ...selected];
+      return opts.sort(() => Math.random() - 0.5);
+    }
+
+    // ---------- state ----------
+    let questions = rawQuestions.map((item, idx) => ({
+      id: idx,
+      question: item.q,
+      correct: item.a,
+      options: generateOptions(item.a),
+      selected: null,      // index
+      isCorrect: null,
+      answered: false
+    }));
+
+    let currentIndex = 0;
+    let quizFinished = false;
+    let chartInstance = null;
+
+    // DOM refs
+    const qText = document.getElementById('questionText');
+    const optsContainer = document.getElementById('optionsContainer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitQuizBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const darkToggle = document.getElementById('darkToggle');
+    const darkLabel = document.getElementById('darkLabel');
+    const progressFill = document.getElementById('progressFill');
+    const qCounter = document.getElementById('qCounter');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const resultPanel = document.getElementById('resultPanel');
+    const questionCard = document.getElementById('questionCard');
+    const finalScoreBadge = document.getElementById('finalScoreBadge');
+    const wrongReviewContainer = document.getElementById('wrongReviewContainer');
+    const wrongList = document.getElementById('wrongList');
+    const printPdfBtn = document.getElementById('printPdfBtn');
+    const backToQuizBtn = document.getElementById('backToQuizBtn');
+
+    // helpers
+    function saveState() {
+      localStorage.setItem('scienceQuizData', JSON.stringify({
+        questions: questions,
+        currentIndex: currentIndex,
+        finished: quizFinished
+      }));
+    }
+
+    function loadState() {
+      const stored = localStorage.getItem('scienceQuizData');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if (parsed.questions && parsed.questions.length === 43) {
+            questions = parsed.questions;
+            currentIndex = parsed.currentIndex || 0;
+            quizFinished = parsed.finished || false;
+            return true;
+          }
+        } catch (e) {}
+      }
+      return false;
+    }
+
+    // render current question
+    function renderQuestion() {
+      if (quizFinished) {
+        showResultPanel();
+        return;
+      }
+      const q = questions[currentIndex];
+      if (!q) return;
+      qText.textContent = `${currentIndex+1}. ${q.question}`;
+      // options
+      optsContainer.innerHTML = '';
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.textContent = opt;
+        btn.dataset.index = idx;
+        if (q.selected !== null) btn.classList.add('disabled-opt');
+        if (q.selected !== null && q.selected === idx) {
+          btn.classList.add('selected');
+          if (q.isCorrect !== null) {
+            btn.classList.add(q.isCorrect ? 'correct-answer' : 'wrong-answer');
+          }
+        } else if (q.selected !== null && q.isCorrect !== null && idx === q.options.indexOf(q.correct)) {
+          // show correct answer if answered
+          btn.classList.add('correct-answer');
+        }
+        btn.addEventListener('click', () => handleOptionClick(currentIndex, idx));
+        optsContainer.appendChild(btn);
+      });
+
+      // nav
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === questions.length - 1;
+      // progress
+      const answered = questions.filter(q => q.selected !== null).length;
+      const pct = (answered / questions.length) * 100;
+      progressFill.style.width = pct + '%';
+      qCounter.textContent = `${currentIndex+1} / ${questions.length}`;
+      const correctCount = questions.filter(q => q.isCorrect === true).length;
+      scoreDisplay.textContent = `⭐ ${correctCount}`;
+    }
+
+    function handleOptionClick(qIdx, optIdx) {
+      if (quizFinished) return;
+      const q = questions[qIdx];
+      if (q.selected !== null) return; // already answered
+
+      q.selected = optIdx;
+      q.isCorrect = (q.options[optIdx] === q.correct);
+      q.answered = true;
+      saveState();
+      renderQuestion();
+    }
+
+    // navigation
+    function goToPrev() { if (currentIndex > 0) { currentIndex--; renderQuestion(); } }
+    function goToNext() { if (currentIndex < questions.length-1) { currentIndex++; renderQuestion(); } }
+
+    // finish quiz
+    function finishQuiz() {
+      if (quizFinished) return;
+      // auto mark unanswered as wrong? we keep as null. but we consider correctness only for answered.
+      quizFinished = true;
+      saveState();
+      showResultPanel();
+    }
+
+    function showResultPanel() {
+      questionCard.classList.add('hidden');
+      resultPanel.classList.remove('hidden');
+      const total = questions.length;
+      const correct = questions.filter(q => q.isCorrect === true).length;
+      finalScoreBadge.textContent = `⭐ ${correct} / ${total}`;
+      // wrong answers
+      const wrongItems = questions.filter(q => q.selected !== null && q.isCorrect === false);
+      if (wrongItems.length > 0) {
+        wrongReviewContainer.classList.remove('hidden');
+        wrongList.innerHTML = '';
+        wrongItems.forEach((q, i) => {
+          const div = document.createElement('div');
+          div.className = 'wrong-item';
+          div.innerHTML = `<strong>${i+1}.</strong> ${q.question} <br/> <span style="color:#b33;">Your answer: ${q.options[q.selected]}</span> &nbsp; <span style="color:#1f7a3f;">Correct: ${q.correct}</span>`;
+          wrongList.appendChild(div);
+        });
+      } else {
+        wrongReviewContainer.classList.add('hidden');
+      }
+      // chart
+      const ctx = document.getElementById('scoreChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Correct', 'Wrong', 'Unanswered'],
+          datasets: [{
+            data: [correct, questions.filter(q => q.selected !== null && q.isCorrect === false).length, questions.filter(q => q.selected === null).length],
+            backgroundColor: ['#2b8c5e', '#c73b3b', '#b0b8c5'],
+            borderWidth: 1
+          }]
+        },
+        options: { plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    function resetQuiz() {
+      questions = rawQuestions.map((item, idx) => ({
+        id: idx,
+        question: item.q,
+        correct: item.a,
+        options: generateOptions(item.a),
+        selected: null,
+        isCorrect: null,
+        answered: false
+      }));
+      currentIndex = 0;
+      quizFinished = false;
+      localStorage.removeItem('scienceQuizData');
+      resultPanel.classList.add('hidden');
+      questionCard.classList.remove('hidden');
+      renderQuestion();
+      if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+    }
+
+    function shuffleQuestions() {
+      if (quizFinished) return;
+      // shuffle questions array (preserve selections)
+      for (let i = questions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [questions[i], questions[j]] = [questions[j], questions[i]];
+      }
+      // reset indexes
+      questions.forEach((q, idx) => q.id = idx);
+      currentIndex = 0;
+      saveState();
+      renderQuestion();
+    }
+
+    function toggleDark() {
+      document.body.classList.toggle('dark-mode');
+      const isDark = document.body.classList.contains('dark-mode');
+      darkLabel.textContent = isDark ? 'Light' : 'Dark';
+      localStorage.setItem('scienceQuizDark', isDark ? 'dark' : 'light');
+    }
+
+    // print PDF
+    function printResult() {
+      window.print();
+    }
+
+    // load dark mode pref
+    function initDark() {
+      const stored = localStorage.getItem('scienceQuizDark');
+      if (stored === 'dark') {
+        document.body.classList.add('dark-mode');
+        darkLabel.textContent = 'Light';
+      } else {
+        darkLabel.textContent = 'Dark';
+      }
+    }
+
+    // event binding
+    function init() {
+      initDark();
+      // load state or default
+      const loaded = loadState();
+      if (!loaded) {
+        // fresh start
+        questions = rawQuestions.map((item, idx) => ({
+          id: idx,
+          question: item.q,
+          correct: item.a,
+          options: generateOptions(item.a),
+          selected: null,
+          isCorrect: null,
+          answered: false
+        }));
+        currentIndex = 0;
+        quizFinished = false;
+      }
+      // if finished flag, show result panel
+      if (quizFinished) {
+        showResultPanel();
+      } else {
+        renderQuestion();
+      }
+
+      // listeners
+      prevBtn.addEventListener('click', goToPrev);
+      nextBtn.addEventListener('click', goToNext);
+      submitBtn.addEventListener('click', finishQuiz);
+      resetBtn.addEventListener('click', resetQuiz);
+      shuffleBtn.addEventListener('click', shuffleQuestions);
+      darkToggle.addEventListener('click', toggleDark);
+      printPdfBtn.addEventListener('click', printResult);
+      backToQuizBtn.addEventListener('click', function() {
+        if (quizFinished) {
+          // go back to quiz but keep answers
+          quizFinished = false;
+          resultPanel.classList.add('hidden');
+          questionCard.classList.remove('hidden');
+          renderQuestion();
+        }
+      });
+      // keyboard
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' && !quizFinished) goToPrev();
+        if (e.key === 'ArrowRight' && !quizFinished) goToNext();
+      });
+    }
+
+    init();
+  })();
+</script>
+</body>
+</html>
